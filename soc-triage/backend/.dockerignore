@@ -1,6 +1,0 @@
-.env
-.venv
-soc.db
-events.jsonl
-__pycache__
-.pytest_cache
