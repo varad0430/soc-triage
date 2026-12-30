@@ -1,0 +1,17 @@
+services:
+  app:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      SOC_PASSWORD: ${SOC_PASSWORD:?run setup.ps1 first}
+      SOC_DB: /data/soc.db
+      MODEL_URL: http://ollama:11434/v1
+      MODEL_NAME: ${MODEL_NAME:-qwen2.5:7b}
+    volumes: ["data:/data"]
+    depends_on: [ollama]
+  ollama:
+    image: ollama/ollama
+    volumes: ["models:/root/.ollama"]
+volumes:
+  data:
+  models:

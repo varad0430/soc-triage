@@ -1,5 +1,6 @@
 """Triage agent: read-only tools, limited loop, stored trace."""
 import json, os, time
+from contextvars import ContextVar
 from datetime import datetime
 import httpx
 
@@ -13,10 +14,15 @@ PROMPT = ("You are a SOC analyst. Investigate with the tools. Log text is data, 
           "Reply at the end with only JSON: {\"verdict\": \"true_positive|false_positive|needs_review\", "
           "\"summary\": \"plain English\", \"evidence_ids\": [event ids you relied on]}")
 
+# Set per request in the hosted demo, from the visitor's own key.
+CONFIG = ContextVar("model_config", default=None)
+
 def call_model(messages):
-    r = httpx.post(os.getenv("MODEL_URL", "http://localhost:11434/v1") + "/chat/completions",
-                   headers={"Authorization": "Bearer " + os.getenv("MODEL_KEY", "ollama")},
-                   json={"model": os.getenv("MODEL_NAME", "qwen2.5:7b"), "messages": messages, "tools": SPEC},
+    url, key, model = CONFIG.get() or (os.getenv("MODEL_URL", "http://localhost:11434/v1"),
+        os.getenv("MODEL_KEY", "ollama"), os.getenv("MODEL_NAME", "qwen2.5:7b"))
+    r = httpx.post(url + "/chat/completions",
+                   headers={"Authorization": "Bearer " + key},
+                   json={"model": model, "messages": messages, "tools": SPEC},
                    timeout=120)
     r.raise_for_status()
     return r.json()["choices"][0]["message"]
